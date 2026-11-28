@@ -240,6 +240,34 @@ $(document).ready(function() {
 			url: 'https://kenjirl.github.io/apple-academy/',
 			tech: ['Astro, TailwindCSS, TypeScript']
 		},
+		{
+			title: 'Endless Tic-Tac-Toe Multiplayer',
+			detail: 'The same Endless Tic-Tac-Toe game, but its online now.',
+			missions: [
+				'Classic Tic-Tac-Toe gameplay',
+				'Endless mode (until a winner is found)',
+				'Online multiplayer with room codes',
+				'Keyboard input support'
+			],
+			exp: 800,
+			lastSaved: 2026,
+			url: 'https://endless-tic-tac-toe-multiplayer.kencong.workers.dev/',
+			tech: ['HTML, CSS, TailwindCSS, TypeScript, Vite, Cloudflare Workers, Durable Objects, WebSocket']
+		},
+		{
+			title: 'Family Tree',
+			detail: 'An in-browser family tree builder. We can create, view, and manage our family tree as an interactive graph.',
+			missions: [
+				'Add people and relations (parents, spouses, siblings), other relatives are calculated automatically',
+				'Click someone to highlight their side of the family',
+				'Export and re-import as Excel, CSV, JSON, or PNG',
+				'No server, no account, and our data never leaves the browser'
+			],
+			exp: 600,
+			lastSaved: 2026,
+			url: 'https://kenjirl.github.io/family-tree/',
+			tech: ['HTML, CSS, TailwindCSS, TypeScript, Vite, Cytoscape.js, SheetJS']
+		},
 	];
 
 	quests.reverse().forEach(function(quest, index) {
