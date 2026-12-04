@@ -268,6 +268,19 @@ $(document).ready(function() {
 			url: 'https://kenjirl.github.io/family-tree/',
 			tech: ['HTML, CSS, TailwindCSS, TypeScript, Vite, Cytoscape.js, SheetJS']
 		},
+		{
+			title: 'SIKEP - Village Population Registry',
+			detail: 'I made this just to explore on how to create a web that can export data with a certain document format. Although I might went a little overboard with the features. Overall it turns out to be a very good project.',
+			missions: [
+				'Data table with complete search, filter, and sort residents',
+				'Export document with certain civilian data',
+				'Add more .docx templates by upload',
+			],
+			exp: 600,
+			lastSaved: 2026,
+			url: 'https://population-registration-with-docs.vercel.app',
+			tech: ['Next.js, React, TypeScript, TailwindCSS', 'Vercel, Supabase', 'Docxtemplater']
+		},
 	];
 
 	quests.reverse().forEach(function(quest, index) {
