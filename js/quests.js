@@ -281,6 +281,32 @@ $(document).ready(function() {
 			url: 'https://population-registration-with-docs.vercel.app',
 			tech: ['Next.js, React, TypeScript, TailwindCSS', 'Vercel, Supabase', 'Docxtemplater']
 		},
+		{
+			title: 'Ruteng',
+			detail: 'I stumbled upon some post on Instagram about Songke motif, that is when the idea hits me. I want to make a profile website with that pattern as a theme. So I just remake the Ruteng Profile site I have made long ago, when I only start to learn web dev.',
+			missions: [
+				'Profile site with Songke motif as a theme',
+				'Songke patterns, caci, coffee, and all sorts of content',
+			],
+			exp: 500,
+			lastSaved: 2026,
+			url: 'https://kenjirl.github.io/profil-ruteng/',
+			tech: ['HTML, CSS, JavaScript']
+		},
+		{
+			title: 'Cetak Massal - Bulk Document Generator',
+			detail: 'I feel like wanna build this after SIKEP. I want a more flex document generator from a template. ',
+			missions: [
+				'Upload any .docx template and detect its tags automatically',
+				'Import a spreadsheet and match columns to tags',
+				'Preview the first pages before generating',
+				'Download one document, a ZIP of hundreds, or print them all'
+			],
+			exp: 600,
+			lastSaved: 2026,
+			url: 'https://cetak-massal.vercel.app',
+			tech: ['Next.js, React, TypeScript, TailwindCSS', 'Vercel', 'Docxtemplater, SheetJS']
+		},
 	];
 
 	quests.reverse().forEach(function(quest, index) {
