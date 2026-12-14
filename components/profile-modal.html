@@ -9,11 +9,11 @@
             group-aria-[hidden=false]/pmodal:translate-y-0 group-aria-[hidden=false]/pmodal:scale-100">
 
         <!-- Close Button -->
-        <button class="absolute top-2 right-2 z-20 w-9 h-9 flex items-center justify-center
-                text-2xl leading-none rounded-full bg-cst-cream text-cst-black border-2 border-cst-black
-                hover:rotate-90 focus-visible:rotate-90 outline-hidden transition-transform"
+        <button class="x-close absolute top-2 right-2 z-20 w-10 h-10 rounded-full bg-cst-cream p-1 text-cst-black outline-hidden
+                hover:text-cst-red focus-visible:text-cst-red hover:rotate-90 focus-visible:rotate-90
+                transition-[rotate,color] duration-300"
             id="profileClose" aria-label="Close">
-            <i class="fa-solid fa-xmark"></i>
+            <span class="x-mark block w-full h-full"></span>
         </button>
 
         <!-- Panel -->
@@ -51,8 +51,20 @@
             </div>
 
             <!-- Skills -->
-            <div class="relative lg:min-h-0">
-                <div class="relative z-10 p-4 lg:h-full lg:overflow-y-auto">
+            <div class="relative pt-10 lg:min-h-0 lg:flex lg:flex-col">
+                <div class="profile-trail absolute top-3 left-4 right-14 h-5 md:h-6 pointer-events-none text-cst-black transition-colors duration-300
+                        group-has-[.x-close:hover]/pmodal:text-cst-red group-has-[.x-close:focus-visible]/pmodal:text-cst-red"
+                    aria-hidden="true">
+                    <svg class="block w-full h-full" viewBox="0 0 300 24" preserveAspectRatio="none">
+                        <mask id="profileTrailMask" maskUnits="userSpaceOnUse" x="0" y="-10" width="300" height="44">
+                            <path class="trail-reveal" style="--trail-dur:900ms" d="M3 14 C25 3 45 24 75 13 S120 2 150 12 S200 24 230 12 S275 4 297 13" pathLength="1"
+                                fill="none" stroke="#fff" stroke-width="40"></path>
+                        </mask>
+                        <path d="M3 14 C25 3 45 24 75 13 S120 2 150 12 S200 24 230 12 S275 4 297 13" mask="url(#profileTrailMask)" fill="none" stroke="currentColor" stroke-width="2.5"
+                            stroke-dasharray="8 7" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+                    </svg>
+                </div>
+                <div class="relative z-10 p-4 pt-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
                     <h2 class="w-full text-center mb-4 md:mb-8 font-bold text-xl md:text-3xl lg:text-4xl uppercase"
                         id="profileTitle">ABILITIES</h2>
 

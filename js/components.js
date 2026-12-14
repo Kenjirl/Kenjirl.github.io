@@ -8,3 +8,10 @@ async function loadComponents() {
         slot.outerHTML = await res.text();
     }));
 }
+
+// Ulang animasi "menggambar" jalur di dalam el (lihat .trail-reveal di input.css)
+function drawTrail(el) {
+    el.classList.remove('is-drawn');
+    void el.getBoundingClientRect(); // paksa reflow supaya transisi mulai dari awal
+    el.classList.add('is-drawn');
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Brush-stroke X (treasure map style), used as a CSS mask so it takes currentColor -->
+  <path d="M10 4 L18 2 L20 7 L26 5 C44 24 66 48 94 76 L97 84 L91 83 L94 90 L86 88 L86 96 L80 92 C58 68 34 44 4 18 L2 11 L8 11 Z"/>
+  <path d="M80 4 L88 2 L88 8 L95 7 L98 15 C74 40 52 64 32 86 L26 97 L23 89 L15 98 L15 89 L6 94 L9 85 L2 86 C26 58 52 30 80 4 Z"/>
+</svg>

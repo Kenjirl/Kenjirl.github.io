@@ -13,6 +13,7 @@ $(document).ready(function () {
             title: "Detour Through Android & Data",
             place: "Crossroads of Code",
             x: 28.5, y: 63.25,
+            route: [[13, 34], [12.5, 41], [12.5, 43.4], [13.8, 46.6], [15.6, 50.3], [18, 52.1], [20, 54.4], [21.4, 57.6], [23.4, 59.9], [26, 62]],
             content: [
                 "As I navigated through the complexities of code, my path took a thrilling turn towards Android development using Android Studio, but I felt like I didn't really fit into it. My academic endeavors introduced me to the intricate dance of databases, with SQL becoming a close companion."
             ]
@@ -21,6 +22,7 @@ $(document).ready(function () {
             title: "Discovering the Web",
             place: "The Great Junction",
             x: 49.90, y: 42.5,
+            route: [[31.3, 61.3], [35.4, 59.9], [39.6, 56.7], [43.2, 53], [45.3, 49.4], [47.4, 45.7]],
             content: [
                 "The true turning point came in my second year of college, when I discovered the captivating world of web development. It was love at first sight. The dynamic and interactive nature of web applications drew me in, and I knew I had found my calling.",
                 "Starting with back-end development, Laravel became my first guide through the intricacies of server-side logic and data handling. But the journey didn't end there. The vibrant and ever-evolving front-end scene beckoned, and ReactJS opened the doors to creating responsive and user-friendly interfaces."
@@ -30,6 +32,7 @@ $(document).ready(function () {
             title: "The Longest Quest",
             place: "The Farther East",
             x: 78, y: 64,
+            route: [[54.7, 45], [58.9, 47.8], [61.5, 51], [63.2, 52.8], [65.6, 55.1], [69.3, 57.2], [72.9, 59.7], [75.5, 61.6]],
             content: [
                 "Now, years into this fascinating world, my passion for both the Front-End and Back-End aspects of web development has only grown. My last, longest journey was my final college project — a marketplace web application customized for wedding purposes - that aims to solve real-world problems with innovative digital solutions.",
                 "This project is not just a culmination of my academic learning but a testament to my self-taught expertise and dedication to mastering web development."
@@ -42,14 +45,31 @@ $(document).ready(function () {
     let current = 0;
     let lastFocus = null;
 
-    // Jalur putus-putus antar bendera (atribut SVG, tidak butuh class Tailwind)
-    const points = chapters.map(c => `${c.x},${c.y}`).join(' ');
-    $('#lorePath').html(`
-        <polyline class="stroke-3 [stroke-dasharray:6_6] md:stroke-5 md:[stroke-dasharray:10_10]"
-            points="${points}" fill="none" stroke="#e3e1d4" stroke-width="5"
-            stroke-dasharray="10 10" stroke-linecap="round" opacity="1"
-            vector-effect="non-scaling-stroke"></polyline>
-    `);
+    // Jalur putus-putus mengikuti jalan/jalur asli di gambar peta.
+    // route = titik bantu (x/y %) dari bendera sebelumnya ke bendera ini, dihaluskan dengan Catmull-Rom.
+    function smoothPath(pts) {
+        let d = `M${pts[0]}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+            const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+            const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+            d += ` C${c1} ${c2} ${p2}`;
+        }
+        return d;
+    }
+    const segments = chapters.slice(1).map((b, i) =>
+        smoothPath([[chapters[i].x, chapters[i].y], ...b.route, [b.x, b.y]]));
+    $('#lorePath').html(segments.map((d, i) => `
+        <g class="map-trail text-cst-black transition-colors duration-300">
+            <mask id="mapTrailMask${i}" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120">
+                <path class="trail-reveal" d="${d}" pathLength="1" fill="none" stroke="#fff" stroke-width="4"></path>
+            </mask>
+            <path class="stroke-[2.5] [stroke-dasharray:5_5] md:stroke-4 md:[stroke-dasharray:8_7]"
+                d="${d}" mask="url(#mapTrailMask${i})" fill="none" stroke="currentColor"
+                stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+        </g>
+    `).join(''));
+    const $trails = $('#lorePath .map-trail');
 
     // Bendera
     chapters.forEach(function (c, i) {
@@ -74,6 +94,12 @@ $(document).ready(function () {
         `);
         $flags.append($flag);
     });
+
+    $flags.on('mouseenter focusin', '.map-flag', function () {
+        const i = $(this).data('index');
+        $trails.each((j, el) => $(el).toggleClass('text-cst-red', j < i));
+    });
+    $flags.on('mouseleave focusout', '.map-flag', () => $trails.removeClass('text-cst-red'));
 
     $flags.on('click', '.map-flag', function () {
         lastFocus = this;
@@ -101,6 +127,7 @@ $(document).ready(function () {
         $modal.attr('aria-hidden', 'false');
         $('body').addClass('overflow-hidden');
         $('#loreClose').trigger('focus');
+        drawTrail($modal.find('.lore-trail')[0]);
     }
 
     function closeModal() {
@@ -148,10 +175,14 @@ $(document).ready(function () {
             animateIn(el, el.dataset.mapUi, Number(el.dataset.delay || 0));
         });
 
-        // bendera muncul satu per satu setelah elemen lain
+        // bendera muncul satu per satu; tiap langkah jalur digambar menuju bendera berikutnya
         document.querySelectorAll('.map-flag').forEach(function (el, i) {
-            animateIn(el, 'animate__fadeInDown', 700 + i * 250);
+            animateIn(el, 'animate__fadeInDown', 700 + i * 800);
         });
+        $trails.each(function (i, el) {
+            el.style.setProperty('--trail-delay', (1000 + i * 800) + 'ms');
+        });
+        drawTrail($('#lorePath')[0]);
     }
 
     const mapImg = document.querySelector('#mapBg img');

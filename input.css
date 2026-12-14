@@ -3,6 +3,7 @@
 @theme {
   --color-cst-black: #3b383e;
   --color-cst-cream: #e3e1d4;
+  --color-cst-red: #b3261e;
 
   --font-macondo: "Macondo", cursive;
 
@@ -79,6 +80,29 @@
 
 @media (prefers-reduced-motion: reduce) {
   .square-grid .square-fill {
+    transition: none;
+  }
+}
+
+/* X ala peta harta karun: SVG sebagai mask supaya warnanya ikut currentColor */
+.x-mark {
+  background-color: currentColor;
+  mask: url('/img/x-mark.svg') center / contain no-repeat;
+}
+
+/* Jalur putus-putus: path mask (pathLength=1) "menggambar" jalur saat .is-drawn ditambahkan */
+.trail-reveal {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+
+.is-drawn .trail-reveal {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--trail-dur, 700ms) ease-in-out var(--trail-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-drawn .trail-reveal {
     transition: none;
   }
 }

@@ -8,6 +8,7 @@ $(document).ready(function () {
         $('body').addClass('overflow-hidden');
         $modal.find('.overflow-y-auto').scrollTop(0);
         $('#profileClose').trigger('focus');
+        drawTrail($modal.find('.profile-trail')[0]);
     }
 
     function closeProfile() {

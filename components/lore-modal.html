@@ -4,16 +4,31 @@
         aria-[hidden=false]:visible aria-[hidden=false]:opacity-100"
     id="loreModal" aria-hidden="true">
 
-    <div class="relative flex flex-col w-full max-w-[820px] h-[88dvh] md:h-[88vh] px-5 md:px-10 pt-8 pb-5 md:pb-6
+    <div class="relative flex flex-col w-full max-w-[820px] h-[88dvh] md:h-[88vh] px-5 md:px-10 pt-12 pb-5 md:pb-6
             bg-cst-cream bg-[url('/img/dust-2.png')] text-cst-black font-macondo
             border-4 border-double border-cst-black rounded-xl
             translate-y-5 scale-95 transition-transform duration-300
             group-aria-[hidden=false]/modal:translate-y-0 group-aria-[hidden=false]/modal:scale-100"
         role="dialog" aria-modal="true" aria-labelledby="loreTitle">
 
-        <button class="absolute top-2 right-2 text-3xl leading-none hover:rotate-90 focus:rotate-90 outline-hidden transition-transform"
+        <div class="lore-trail absolute top-4 left-5 right-13 h-5 md:left-10 md:h-6 pointer-events-none text-cst-black transition-colors duration-300
+                group-has-[.x-close:hover]/modal:text-cst-red group-has-[.x-close:focus-visible]/modal:text-cst-red"
+            aria-hidden="true">
+            <svg class="block w-full h-full" viewBox="0 0 300 24" preserveAspectRatio="none">
+                <mask id="loreTrailMask" maskUnits="userSpaceOnUse" x="0" y="-10" width="300" height="44">
+                    <path class="trail-reveal" style="--trail-dur:900ms" d="M3 14 C25 3 45 24 75 13 S120 2 150 12 S200 24 230 12 S275 4 297 13" pathLength="1"
+                        fill="none" stroke="#fff" stroke-width="40"></path>
+                </mask>
+                <path d="M3 14 C25 3 45 24 75 13 S120 2 150 12 S200 24 230 12 S275 4 297 13" mask="url(#loreTrailMask)" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-dasharray="8 7" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+            </svg>
+        </div>
+
+        <button class="x-close absolute top-2 right-2 w-10 h-10 p-1 text-cst-black outline-hidden
+                hover:text-cst-red focus-visible:text-cst-red hover:rotate-90 focus-visible:rotate-90
+                transition-[rotate,color] duration-300"
             id="loreClose" aria-label="Close">
-            <i class="fa-solid fa-xmark"></i>
+            <span class="x-mark block w-full h-full"></span>
         </button>
 
         <!-- Header -->
