@@ -81,26 +81,13 @@ $(document).ready(function () {
                 style="left:${c.x}%; top:${c.y}%"
                 aria-label="Chapter ${i + 1}: ${c.title}" data-index="${i}">
 
-                <svg class="block w-full h-auto overflow-visible pointer-events-none
-                        drop-shadow-[0_2px_1px_rgba(0,0,0,0.35)]"
-                    viewBox="0 0 24 24.5" aria-hidden="true">
-                    <g fill="none" stroke="#b3261e">
+                <svg class="block w-full h-auto overflow-visible pointer-events-none" viewBox="0 0 24 24.5" aria-hidden="true">
+                    <g class="flag-ring" fill="none" stroke="#b3261e">
                         <ellipse cx="5.75" cy="22.6" rx="9.6" ry="2.7" stroke-width="0.45" stroke-dasharray="1.2 0.9"/>
                         <ellipse class="flag-pulse group-data-[visited]:hidden" cx="5.75" cy="22.6" rx="9.6" ry="2.7" stroke-width="0.45"/>
                     </g>
-                    <g class="flag-body">
-                        <rect x="5" y="1" width="1.5" height="21.5" rx="0.75" fill="#3b383e"/>
-                        <g class="flag-wave">
-                            <path class="fill-cst-cream group-data-[visited]:fill-cst-red" stroke="#3b383e" stroke-width="1.2" stroke-linejoin="round"
-                                d="M6.5 3.6L8.22 3.26C9.87 2.93 11.58 3.08 13.14 3.71L13.56 3.87C14.98 4.44 16.55 4.55 18.04 4.18C18.67 4.02 19.18 4.7 18.84 5.26L17.56 7.39C17.22 7.96 17.05 8.25 17.01 8.56C17 8.68 17 8.82 17.01 8.94C17.05 9.25 17.22 9.54 17.56 10.11L19.13 12.71C19.44 13.23 19.16 13.9 18.57 14.04L18.47 14.07C16.7 14.51 14.84 14.39 13.14 13.71C11.58 13.08 9.87 12.93 8.22 13.26L6.5 13.6Z"/>
-                            <text class="fill-cst-black group-data-[visited]:fill-cst-cream" x="12.4" y="11.2"
-                                text-anchor="middle" font-family="Macondo, cursive" font-size="7">${i + 1}</text>
-                        </g>
-                    </g>
-                    <path d="M0.8 23.6Q5.75 20.4 10.7 23.6Z" fill="#c9b184" stroke="#3b383e" stroke-width="0.8" stroke-linejoin="round"/>
-                    <path d="M1.6 21.9l-0.5-1.3M2.4 21.6l0.1-1.5M9.4 21.9l0.6-1.3M10.1 22.3l1-0.9"
-                        fill="none" stroke="#3b383e" stroke-width="0.6" stroke-linecap="round"/>
                 </svg>
+                <canvas class="absolute max-w-none pointer-events-none" aria-hidden="true"></canvas>
 
                 <span class="map-ribbon absolute top-full left-[24%] -translate-x-1/2 mt-1 p-[1.5px] bg-cst-black
                         opacity-0 pointer-events-none transition-opacity
@@ -264,17 +251,50 @@ $(document).ready(function () {
         }, { once: true });
     }
 
+    // Bendera jatuh satu per satu; tiap langkah jalur digambar menuju bendera berikutnya
+    async function plantFlags() {
+        const start = performance.now();
+        // nomor bab ditulis ke tekstur kain, jadi hurufnya harus siap dulu (maksimal 0,6 detik)
+        await Promise.race([document.fonts.load('8px Macondo'), new Promise(r => setTimeout(r, 600))]).catch(() => {});
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const flags = $('.map-flag').get().map((el, i) => {
+            const flag = createFlag(el.querySelector('canvas'), i + 1, [-13, 10, -9, 14][i % 4], [-2, 1.5, -1, 2.5][i % 4]);
+            const delay = 0.7 + i * 0.8;
+            el.style.setProperty('--ring-delay', delay + flag.FALL + 's');
+            el.classList.remove('invisible');
+            el.classList.add('is-planted');
+            return { el, flag, delay };
+        });
+        const landed = flags.at(-1).delay + 3;
+
+        let inView = true, last = 0;
+        new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(document.getElementById('loreMap'));
+        function frame(now) {
+            requestAnimationFrame(frame);
+            const t = (now - start) / 1000;
+            // setelah semua tertancap cukup 30fps; berhenti menggambar saat peta tak terlihat atau modal terbuka
+            if (!inView || $modal.attr('aria-hidden') === 'false' || (t > landed && now - last < 32)) return;
+            last = now;
+            for (const f of flags) {
+                const visited = 'visited' in f.el.dataset;
+                if (still && f.drawn === visited) continue;
+                f.flag.draw(still ? 9 : t - f.delay, visited);
+                f.drawn = visited;
+            }
+        }
+        requestAnimationFrame(frame);
+    }
+
     function revealMapUI() {
-        // judul, tombol Profile, jalur
+        // judul, angin, petunjuk
         document.querySelectorAll('[data-map-ui]').forEach(function (el) {
             animateIn(el, el.dataset.mapUi, Number(el.dataset.delay || 0));
         });
 
-        // bendera muncul satu per satu; tiap langkah jalur digambar menuju bendera berikutnya
-        document.querySelectorAll('.map-flag').forEach(function (el, i) {
-            animateIn(el, 'animate-flag-ground', 700 + i * 800);
-            animateIn(el.querySelector('.flag-body'), 'animate-flag-pop', 700 + i * 800);
-        });
+        plantFlags();
+        const chest = document.getElementById('openProfile');
+        chest.classList.remove('invisible');
+        createChest(chest);
         $trails.each(function (i, el) {
             el.style.setProperty('--trail-delay', (1000 + i * 800) + 'ms');
         });

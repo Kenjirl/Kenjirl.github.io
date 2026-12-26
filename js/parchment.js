@@ -1,16 +1,5 @@
-/* Gulungan perkamen untuk modal lore, digambar di canvas.
-   Satu angka, t (detik), menentukan semua yang tampil, jadi menutup = t berjalan mundur. */
-function createScroll(stage) {
-    const FALL = 0.5, HOP1 = 0.24, HOP2 = 0.13;       // jatuh, pantulan 1, pantulan 2
-    const UNROLL = FALL + HOP1 + HOP2 + 0.1;          // diam sebentar sebelum terbuka
-    const END = UNROLL + 1.3;
-    const M = 70, P = 170;                            // margin canvas; sisa kertas di dalam gulungan
-    const content = stage.querySelector('.lore-content'), seal = stage.querySelector('.lore-wax');
-    const [under, over] = stage.querySelectorAll('canvas');
-    const mk = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
-    let W, H, D, rEnd, rStart, front, back, tmp, t = 0, dir = 0, raf = 0, last = 0, done = null;
-
-    /* ---- kertas ---- */
+/* Derau, pegas, dan debu yang dipakai bersama oleh gulungan ini, bendera (flag.js), dan peti (chest.js) */
+const Paper = (() => {
     const rnd = (s => () => ((s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296)(7);
     const T = Float32Array.from({ length: 4096 }, rnd);
     const fade = f => f * f * (3 - 2 * f);
@@ -20,22 +9,39 @@ function createScroll(stage) {
         const p = g(xi, yi), q = g(xi, yi + 1);
         return (p + (g(xi + 1, yi) - p) * a) * (1 - b) + (q + (g(xi + 1, yi + 1) - q) * a) * b;
     }
+    const lerp = (a, b, f) => a + (b - a) * f, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const spring = (x, w, z) => { if (x <= 0) return 0; const d = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * x) * (Math.cos(d * x) + z * w / d * Math.sin(d * x)); };
+    // Kepulan debu lembut di (x, y), p detik setelah benturan
+    function dust(g, x, y, p, reach, seed) {
+        if (p <= 0 || p >= 0.75) return;
+        for (let i = 0; i < 10; i++) {
+            const n = T[i * 13 + seed * 57], m = T[i * 19 + seed * 5], side = i % 2 ? 1 : -1, out = 1 - Math.exp(-p * 6), r = reach * (1.1 + 2.6 * out * (0.5 + m));
+            g.save(); g.translate(x + reach * side * (1.5 + (3 + n * 6) * out), y - reach * m * 2.6 * out); g.scale(1, 0.6);
+            const c = g.createRadialGradient(0, 0, 0, 0, 0, r), alpha = 0.6 * (1 - p / 0.75);
+            c.addColorStop(0, `rgba(126,96,56,${alpha})`); c.addColorStop(1, 'rgba(126,96,56,0)');
+            g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore();
+        }
+    }
+    const mk = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
     // Seberapa dalam sobekan sisi kertas pada posisi u
     function tear(side, u) {
         const s = side * 40 + 9;
         const nick = Math.max(0, n2(u / 23, s + 5) - 0.74) * 38;
         return 3 + n2(u / 70, s) * 7 + n2(u / 11, s + 2) * 3.5 + n2(u / 3.1, s + 3) * 1.6 + nick;
     }
-    function sheet(u0, u1, light, dark, burn) {
+    // ends > 0: ujung atas dan bawah ikut robek (untuk kartu), sekaligus skala dalamnya sobekan
+    function sheet(W, D, u0, u1, light, dark, burn, ends = 0) {
+        const k0 = ends || 1, rip = (side, u) => tear(side, u) * k0;
         const h = u1 - u0, c = mk(W * D, h * D), g = c.getContext('2d');
         const small = mk(W / 2, h / 2), sg = small.getContext('2d'), im = sg.createImageData(small.width, small.height), d = im.data;
         for (let py = 0, i = 0; py < small.height; py++) {   // setengah resolusi: 4x lebih cepat, bedanya tak terlihat
-            const y = py * 2, u = y + u0, l = tear(0, u), r = W - tear(1, u);
+            const y = py * 2, u = y + u0, l = rip(0, u), r = W - rip(1, u);
             for (let px = 0; px < small.width; px++, i += 4) {
                 const x = px * 2;
                 let v = n2(x / 190, u / 150) * 0.5 + n2(x / 60 + 9, u / 48) * 0.27 + n2(x / 16, u / 15 + 4) * 0.13 + n2(x / 3, u / 2.6) * 0.1;
                 v = Math.min(1, Math.max(0, (v - 0.28) * 1.9));
-                const e = Math.max(0, 1 - Math.min(x - l, r - x) / (26 + 34 * n2(x / 50, u / 40)));   // pinggir menggelap karena usia
+                const near = Math.min(x - l, r - x, ends ? Math.min(y - rip(2, x + u0), h - y - rip(3, x + u0)) : 1e9);
+                const e = Math.max(0, 1 - near / (26 + 34 * n2(x / 50, u / 40)));   // pinggir menggelap karena usia
                 const k = e * e * 0.75, grain = (T[(x * 31 + y * 977) & 4095] - 0.5) * 9;
                 for (let j = 0; j < 3; j++) d[i + j] = (light[j] + (dark[j] - light[j]) * v) * (1 - k) + burn[j] * k + grain;
                 d[i + 3] = 255;
@@ -44,10 +50,16 @@ function createScroll(stage) {
         sg.putImageData(im, 0, 0);
         g.scale(D, D);
         const path = new Path2D();
-        for (let u = u0; u <= u1; u += 1.5) path.lineTo(tear(0, u), u - u0);
-        for (let u = u1; u >= u0; u -= 1.5) path.lineTo(W - tear(1, u), u - u0);
+        for (let u = u0; u <= u1; u += 1.5) path.lineTo(rip(0, u), u - u0);
+        for (let u = u1; u >= u0; u -= 1.5) path.lineTo(W - rip(1, u), u - u0);
         path.closePath();
-        g.save(); g.clip(path);
+        const cut = new Path2D();
+        if (ends) {
+            for (let x = 0; x <= W; x += 1.5) cut.lineTo(x, rip(2, x + u0));
+            for (let x = W; x >= 0; x -= 1.5) cut.lineTo(x, h - rip(3, x + u0));
+            cut.closePath();
+        }
+        g.save(); g.clip(path); if (ends) g.clip(cut);
         g.drawImage(small, 0, 0, W, h);
         for (let i = 0; i < W * h / 5200; i++) {           // serat dan bintik tua
             const x = rnd() * W, y = rnd() * h, a = rnd() * 6.3, s = 3 + rnd() * 9;
@@ -55,12 +67,28 @@ function createScroll(stage) {
             g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * s, y + Math.sin(a) * s, x + Math.cos(a + 0.7) * s * 1.6, y + Math.sin(a + 0.7) * s * 1.6); g.stroke();
             if (rnd() > 0.86) { g.fillStyle = `rgba(120,78,36,${0.08 + rnd() * 0.2})`; g.beginPath(); g.arc(x, y, 0.5 + rnd() * 1.5, 0, 7); g.fill(); }
         }
-        g.strokeStyle = 'rgba(92,64,30,.5)'; g.lineWidth = 3; g.stroke(path);
-        g.strokeStyle = 'rgba(255,248,226,.55)'; g.lineWidth = 1.1; g.stroke(path);   // serat sobekan memantulkan cahaya
+        g.strokeStyle = 'rgba(92,64,30,.5)'; g.lineWidth = 3; g.stroke(path); g.stroke(cut);
+        g.strokeStyle = 'rgba(255,248,226,.55)'; g.lineWidth = 1.1; g.stroke(path); g.stroke(cut);   // serat sobekan memantulkan cahaya
         g.restore();
         return c;
     }
+    const AGED = [[236, 229, 209], [213, 198, 163], [150, 112, 62]];     // terang, noda, pinggir
+    return { T, n2, lerp, clamp, spring, dust, mk, sheet, AGED };
+})();
 
+/* Gulungan perkamen untuk modal lore, digambar di canvas.
+   Satu angka, t (detik), menentukan semua yang tampil, jadi menutup = t berjalan mundur. */
+function createScroll(stage) {
+    const FALL = 0.5, HOP1 = 0.24, HOP2 = 0.13;       // jatuh, pantulan 1, pantulan 2
+    const UNROLL = FALL + HOP1 + HOP2 + 0.1;          // diam sebentar sebelum terbuka
+    const END = UNROLL + 1.3;
+    const M = 70, P = 170;                            // margin canvas; sisa kertas di dalam gulungan
+    const content = stage.querySelector('.lore-content'), seal = stage.querySelector('.lore-wax');
+    const [under, over] = stage.querySelectorAll('canvas');
+    let W, H, D, rEnd, rStart, front, back, tmp, t = 0, dir = 0, raf = 0, last = 0, done = null;
+
+    /* ---- kertas ---- */
+    const { lerp, spring, mk, sheet, AGED } = Paper;
     // Kertas hanya digambar ulang kalau ukuran modal berubah
     function build() {
         if (stage.clientWidth === W && stage.clientHeight === H) return;
@@ -71,15 +99,13 @@ function createScroll(stage) {
             c.width = (W + 2 * M) * D; c.height = (H + 2 * M) * D;
             c.style.cssText = `left:${-M}px;top:${-M}px;width:${W + 2 * M}px;height:${H + 2 * M}px`;
         }
-        front = sheet(0, H, [236, 229, 209], [213, 198, 163], [150, 112, 62]);
-        back = sheet(-P, H + P, [222, 208, 175], [192, 170, 126], [126, 90, 46]);
+        front = sheet(W, D, 0, H, ...AGED);
+        back = sheet(W, D, -P, H + P, [222, 208, 175], [192, 170, 126], [126, 90, 46]);
         tmp = mk((W + 2 * M) * D, Math.max(H, 4 * rStart) * D);
         draw();
     }
 
     /* ---- gerak ---- */
-    const spring = (x, w, z) => { if (x <= 0) return 0; const d = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * x) * (Math.cos(d * x) + z * w / d * Math.sin(d * x)); };
-    const lerp = (a, b, f) => a + (b - a) * f;
     function state(t) {
         let z = 0, a = 0;                                  // tinggi di atas peta (kamera di 1), kemiringan
         if (t < FALL) { const f = t / FALL; z = 0.72 * (1 - f * f); a = lerp(-11, -2.2, f); }

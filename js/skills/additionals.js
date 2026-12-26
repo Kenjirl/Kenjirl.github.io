@@ -17,23 +17,12 @@ $(document).ready(function() {
         },
     ];
 
-    additionals.forEach(function(skill, index) {
-        $('#additional').append(`
-            <div class="w-full last:mb-0 p-2 flex items-center justify-center gap-4 bg-cst-cream border-[3px] border-cst-black rounded-lg outline-hidden
-                hover:bg-cst-black hover:text-cst-cream hover:border-cst-cream hover:-translate-y-2 hover:shadow-up-black
-                focus:bg-cst-black focus:text-cst-cream focus:border-cst-cream focus:-translate-y-2 focus:shadow-up-black
-                transition-all group" tabindex="0">
-                <div class="w-[30px] aspect-square flex items-center justify-center text-2xl font-bold group-hover:drop-shadow-[0_0_5px_rgba(227,225,212,1)] group-focus:drop-shadow-[0_0_5px_rgba(227,225,212,1)]">
-                    0${index+1}</div>
-                <div class="flex-1 w-full flex flex-col items-start justify-between">
-                    <div>
-                        <span>Lv. --/--</span>
-                    </div>
-                    <div class="md:text-xl">
-                        <p>${skill.description}</p>
-                    </div>
-                </div>
+    $('#additional').append(additionals.map((skill, i) => `
+        <li class="flex items-center gap-2.5 py-1.5 border-t border-dashed border-cst-black/40 leading-tight">
+            <span class="w-6 text-center text-xl font-bold">0${i + 1}</span>
+            <div class="flex-1 min-w-0">
+                <p>Lv. --/--</p>
+                <p class="text-sm">${skill.description}</p>
             </div>
-        `);
-    });
+        </li>`));
 });

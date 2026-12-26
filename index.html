@@ -45,17 +45,19 @@
             <!-- Area peta: patokan posisi jalur & bendera (x/y dalam %) -->
             <div class="relative w-full" id="loreMap">
 
-            <!-- Profile Button (pojok kanan atas peta) -->
-            <div class="invisible absolute top-[7%] right-[5%] lg:top-12 lg:right-12 w-fit z-10 flex items-center justify-end gap-2"
-                data-map-ui="animate__fadeInDown" data-delay="150">
-                <button class="px-2 whitespace-nowrap text-xs md:text-base lg:text-xl font-semibold leading-normal
-                        bg-cst-cream text-cst-black border-[1.5px] border-cst-black rounded
-                        hover:bg-cst-black hover:text-cst-cream focus-visible:bg-cst-black focus-visible:text-cst-cream
-                        outline-hidden transition-colors"
-                    id="openProfile" aria-haspopup="dialog" aria-controls="profileModal">
-                    Profile
-                </button>
-            </div>
+            <!-- Profile: peti harta (digambar di js/chest.js), pojok kanan atas peta -->
+            <button class="invisible absolute z-10 -top-[3%] sm:top-[7%] right-[4.5%] w-[clamp(3.5rem,10vw,7.25rem)] aspect-[110/100] origin-bottom
+                    outline-hidden active:scale-95 transition-transform duration-150"
+                id="openProfile" aria-haspopup="dialog" aria-controls="profileModal">
+                <canvas class="absolute max-w-none pointer-events-none left-[-40.91%] top-[-134%] w-[181.82%] h-[255%]" aria-hidden="true"></canvas>
+                <span class="invisible map-ribbon absolute top-full left-1/2 -translate-x-1/2 p-[1.5px] bg-cst-black"
+                    data-map-ui="animate__fadeIn" data-delay="500">
+                    <span class="block px-4 md:px-6 whitespace-nowrap font-macondo text-xs md:text-base leading-normal
+                            bg-cst-cream text-cst-black transition-colors
+                            [button:hover_&]:bg-cst-red [button:hover_&]:text-cst-cream
+                            [button:focus-visible_&]:bg-cst-red [button:focus-visible_&]:text-cst-cream">Profile</span>
+                </span>
+            </button>
 
             <!-- Map: placeholder blur + image -->
             <div class="group/map blurred-img relative w-full aspect-[1920/1088]"
