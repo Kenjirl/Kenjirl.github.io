@@ -71,25 +71,43 @@ $(document).ready(function () {
     `).join(''));
     const $trails = $('#lorePath .map-trail');
 
-    // Bendera
+    // Bendera: kaki tiang tepat di titik (x, y); merah setelah dikunjungi
     chapters.forEach(function (c, i) {
         const $flag = $(`
-            <button class="map-flag invisible group absolute -translate-x-1/2 -translate-y-1/2 origin-center
-                    w-[clamp(2rem,7.5vw,5.25rem)] outline-hidden
+            <button class="map-flag invisible group absolute -translate-x-[24%] -translate-y-[92%] origin-[24%_92%]
+                    w-[clamp(2.75rem,7.5vw,5.25rem)] outline-hidden
                     hover:scale-125 focus-visible:scale-125
                     transition-transform duration-200"
                 style="left:${c.x}%; top:${c.y}%"
                 aria-label="Chapter ${i + 1}: ${c.title}" data-index="${i}">
 
-                <img class="block w-full h-auto pointer-events-none
-                        drop-shadow-[0_3px_2px_rgba(0,0,0,0.5)]"
-                    src="../img/flag-${i + 1}.svg" alt="" draggable="false">
+                <svg class="block w-full h-auto overflow-visible pointer-events-none
+                        drop-shadow-[0_2px_1px_rgba(0,0,0,0.35)]"
+                    viewBox="0 0 24 24.5" aria-hidden="true">
+                    <g fill="none" stroke="#b3261e">
+                        <ellipse cx="5.75" cy="22.6" rx="9.6" ry="2.7" stroke-width="0.45" stroke-dasharray="1.2 0.9"/>
+                        <ellipse class="flag-pulse group-data-[visited]:hidden" cx="5.75" cy="22.6" rx="9.6" ry="2.7" stroke-width="0.45"/>
+                    </g>
+                    <g class="flag-body">
+                        <rect x="5" y="1" width="1.5" height="21.5" rx="0.75" fill="#3b383e"/>
+                        <g class="flag-wave">
+                            <path class="fill-cst-cream group-data-[visited]:fill-cst-red" stroke="#3b383e" stroke-width="1.2" stroke-linejoin="round"
+                                d="M6.5 3.6L8.22 3.26C9.87 2.93 11.58 3.08 13.14 3.71L13.56 3.87C14.98 4.44 16.55 4.55 18.04 4.18C18.67 4.02 19.18 4.7 18.84 5.26L17.56 7.39C17.22 7.96 17.05 8.25 17.01 8.56C17 8.68 17 8.82 17.01 8.94C17.05 9.25 17.22 9.54 17.56 10.11L19.13 12.71C19.44 13.23 19.16 13.9 18.57 14.04L18.47 14.07C16.7 14.51 14.84 14.39 13.14 13.71C11.58 13.08 9.87 12.93 8.22 13.26L6.5 13.6Z"/>
+                            <text class="fill-cst-black group-data-[visited]:fill-cst-cream" x="12.4" y="11.2"
+                                text-anchor="middle" font-family="Macondo, cursive" font-size="7">${i + 1}</text>
+                        </g>
+                    </g>
+                    <path d="M0.8 23.6Q5.75 20.4 10.7 23.6Z" fill="#c9b184" stroke="#3b383e" stroke-width="0.8" stroke-linejoin="round"/>
+                    <path d="M1.6 21.9l-0.5-1.3M2.4 21.6l0.1-1.5M9.4 21.9l0.6-1.3M10.1 22.3l1-0.9"
+                        fill="none" stroke="#3b383e" stroke-width="0.6" stroke-linecap="round"/>
+                </svg>
 
-                <span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 whitespace-nowrap
-                        text-xs md:text-base font-semibold leading-normal
-                        bg-cst-cream text-cst-black border-[1.5px] border-cst-black rounded
+                <span class="map-ribbon absolute top-full left-[24%] -translate-x-1/2 mt-1 p-[1.5px] bg-cst-black
                         opacity-0 pointer-events-none transition-opacity
-                        group-hover:opacity-100 group-focus-visible:opacity-100">${c.place}</span>
+                        group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <span class="block px-4 md:px-6 whitespace-nowrap font-macondo text-xs md:text-base leading-normal
+                            bg-cst-cream text-cst-black">${c.place}</span>
+                </span>
             </button>
         `);
         $flags.append($flag);
@@ -106,31 +124,68 @@ $(document).ready(function () {
         openChapter($(this).data('index'));
     });
 
+    // Mulai ulang animasi CSS pada elemen yang sama (hapus kelas, paksa reflow, pasang lagi)
+    function replay(el, cls) {
+        el.classList.remove(cls);
+        void el.getBoundingClientRect();
+        el.classList.add(cls);
+    }
+
+    const scroll = createScroll(document.getElementById('loreScroll'));
+    let closing = false;
+
     function openChapter(index) {
+        if (closing) return;
+        const opening = $modal.attr('aria-hidden') !== 'false';
         current = index;
         const c = chapters[index];
 
+        // Saat membuka, tulisan sudah ada di kertas dan terlihat karena gulungan terbuka; saat ganti bab, hanya teks yang muncul lagi
+        const total = c.content.join(' ').split(' ').length;
+        const step = Math.min(0.03, 1.4 / total); // bab panjang tetap selesai ~1.5s
+        const flip = opening ? '' : ' lore-flip';
+        let k = 0;
+
+        const $heads = $('#loreChapter, #loreTitle').removeClass('lore-flip');
         $('#loreChapter').text(`Chapter ${index + 1} · ${c.place}`);
-        $('#loreTitle').text(c.title);
+        $('#loreTitle').text(c.title).css('animation-delay', '0.1s');
+        if (!opening) $heads.each((_, el) => replay(el, 'lore-flip'));
+
+        // Isi diganti dalam satu langkah, jadi tata letak tidak sempat kosong
         $('#loreBody').empty().append(c.content.map(t =>
             $('<p>')
                 .addClass('text-justify indent-6 text-base md:text-xl leading-relaxed')
-                .text(t)
+                .append(t.split(' ').flatMap((w, i) => [
+                    i ? ' ' : '',
+                    $('<span>').addClass('lore-word' + flip).css('animation-delay', (0.25 + (k++) * step).toFixed(3) + 's').text(w)
+                ]))
         ));
-        $('#loreCounter').text(`${index + 1} / ${chapters.length}`);
+
+        $('.lore-seal-num').text(index + 1);
+        $('#loreCounter').attr('aria-label', `Chapter ${index + 1} of ${chapters.length}`);
+        if (!opening) replay($('#loreCounter .lore-seal')[0], 'lore-press');
+
         $('#lorePrev').prop('disabled', index === 0);
         $('#loreNext').prop('disabled', index === chapters.length - 1);
         $('#loreBodyWrap').scrollTop(0);
 
         $(`.map-flag[data-index="${index}"]`).attr('data-visited', 'true');
 
+        if (!opening) return;
         $modal.attr('aria-hidden', 'false');
         $('body').addClass('overflow-hidden');
-        $('#loreClose').trigger('focus');
+        $('#loreClose')[0].focus({ preventScroll: true });
+        scroll.open();
         drawTrail($modal.find('.lore-trail')[0]);
     }
 
-    function closeModal() {
+    // Gulung mundur dari posisi saat ini, baru sembunyikan modal
+    async function closeModal() {
+        if (closing) return;
+        closing = true;
+        await scroll.close();
+        closing = false;
+
         $modal.attr('aria-hidden', 'true');
         $('body').removeClass('overflow-hidden');
         if (lastFocus) lastFocus.focus();
@@ -147,6 +202,46 @@ $(document).ready(function () {
         if (e.key === 'ArrowLeft') $('#lorePrev').trigger('click');
         if (e.key === 'ArrowRight') $('#loreNext').trigger('click');
     });
+
+    // Kompas: arah yang dituju kursor selalu di atas (kursor di barat -> W di atas), dengan sedikit ayunan
+    const compass = $modal.find('.lore-compass')[0];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let turn = 0, spin = 0, turnTo = 0, turning = 0, lastTick = 0, touchReset;
+
+    function turnCompass(heading) {
+        if (calm.matches) return;
+        turnTo = turn + ((-heading - turn) % 360 + 540) % 360 - 180; // lewat jalur terpendek
+        if (turning) return;
+        lastTick = performance.now();
+        turning = requestAnimationFrame(swing);
+    }
+
+    function swing(now) {
+        const dt = Math.min(0.03, (now - lastTick) / 1000);
+        lastTick = now;
+        spin += ((turnTo - turn) * 60 - spin * 9) * dt;
+        turn += spin * dt;
+        const settled = Math.abs(turnTo - turn) < 0.1 && Math.abs(spin) < 1;
+        if (settled) { turn = turnTo; spin = 0; }
+        compass.style.setProperty('--turn', turn.toFixed(2) + 'deg');
+        turning = settled ? 0 : requestAnimationFrame(swing);
+    }
+
+    const goHeading = el => el.closest('#lorePrev') ? -90 : el.closest('#loreNext') ? 90 : null;
+
+    $modal.on('pointermove pointerdown', function (e) {
+        const r = compass.getBoundingClientRect();
+        const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+        const go = goHeading(e.target);
+        if (go !== null) turnCompass(go);
+        else if (Math.hypot(x, y) > 24) turnCompass(Math.atan2(x, -y) * 180 / Math.PI); // terlalu dekat pusat = arah tidak jelas
+        clearTimeout(touchReset);
+        if (e.pointerType === 'touch') touchReset = setTimeout(turnCompass, 1200, 0);
+    });
+    $modal.on('pointerleave', e => e.pointerType !== 'touch' && turnCompass(0));
+    $('#lorePrev, #loreNext')
+        .on('focus', function () { if (this.matches(':focus-visible')) turnCompass(goHeading(this)); })
+        .on('blur', () => turnCompass(0));
 
     // Mode debug: buka index.html#debug lalu klik peta untuk melihat koordinat
     if (location.hash === '#debug') {
@@ -177,12 +272,16 @@ $(document).ready(function () {
 
         // bendera muncul satu per satu; tiap langkah jalur digambar menuju bendera berikutnya
         document.querySelectorAll('.map-flag').forEach(function (el, i) {
-            animateIn(el, 'animate__fadeInDown', 700 + i * 800);
+            animateIn(el, 'animate-flag-ground', 700 + i * 800);
+            animateIn(el.querySelector('.flag-body'), 'animate-flag-pop', 700 + i * 800);
         });
         $trails.each(function (i, el) {
             el.style.setProperty('--trail-delay', (1000 + i * 800) + 'ms');
         });
         drawTrail($('#lorePath')[0]);
+
+        // Siapkan tekstur kertas setelah semua bendera muncul, supaya klik pertama tidak tersendat
+        setTimeout(scroll.prepare, 4500);
     }
 
     const mapImg = document.querySelector('#mapBg img');

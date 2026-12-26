@@ -1,5 +1,6 @@
 (function () {
     const scripts = [
+        './js/parchment.js',
         './js/lore.js',
         './js/profile.js',
         './js/skills/basics.js',

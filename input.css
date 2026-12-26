@@ -12,10 +12,22 @@
   --shadow-up-cream: 0 8px 1px rgba(227, 225, 212, 1);
   --shadow-down-cream: 0 1px 1px rgba(227, 225, 212, 1);
 
-  --animate-flag-bob: flag-bob 2.4s ease-in-out infinite;
-  @keyframes flag-bob {
-    0%, 100% { margin-top: 0; }
-    50% { margin-top: -4px; }
+  /* `both` keeps the flag hidden during its stagger delay; 1s matches animate__animated */
+  --animate-flag-pop: flag-pop 1s ease-out both;
+  @keyframes flag-pop {
+    0%   { transform: scale(0); opacity: 0; }
+    35%  { transform: scale(1.2); opacity: 1; }
+    50%  { transform: scale(1) rotate(-12deg); }
+    65%  { transform: rotate(10deg); }
+    80%  { transform: rotate(-6deg); }
+    90%  { transform: rotate(3deg); }
+    100% { transform: none; }
+  }
+  /* mound + ring rise in place, no wiggle */
+  --animate-flag-ground: flag-ground 1s ease-out both;
+  @keyframes flag-ground {
+    0%        { transform: scale(0); opacity: 0; }
+    30%, 100% { transform: none; opacity: 1; }
   }
 }
 
@@ -250,4 +262,122 @@
 .group:focus .group-focus\:drop-shadow-\[0_0_5px_rgba\(68\2c 121\2c 161\2c 1\)\] {
   --tw-drop-shadow: drop-shadow(0 0 5px rgba(68,121,161,1));
   filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
+}
+
+/* Bendera peta: titik jangkar = kaki tiang (5.75, 22.5 di viewBox 24x24.5) */
+.flag-body {
+  transform-origin: 5.75px 22.5px;
+}
+
+.flag-wave {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: flag-wave 2.4s ease-in-out infinite;
+}
+
+@keyframes flag-wave {
+  0%, 100% { transform: none; }
+  50% { transform: skewY(-5deg) scaleX(0.94); }
+}
+
+.flag-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flag-pulse 1.8s ease-out infinite;
+}
+
+@keyframes flag-pulse {
+  from { transform: scale(0.5); opacity: 1; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+
+.map-ribbon,
+.map-ribbon > span {
+  clip-path: polygon(0 0, 100% 0, 93% 50%, 100% 100%, 0 100%, 7% 50%);
+}
+
+/* Angin: potongan garis berjalan sepanjang path, lalu jeda panjang */
+.wind-gust {
+  fill: none;
+  stroke: var(--color-cst-black);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 22 100;
+  stroke-dashoffset: 22;
+  opacity: 0;
+  animation: wind-gust 12s ease-in-out infinite;
+}
+
+.wind-gust.thin {
+  stroke-width: 1.4;
+  stroke-dasharray: 14 100;
+  stroke-dashoffset: 14;
+}
+
+/* peta mengecil di layar kecil, jadi garis angin dipertebal agar tetap terlihat */
+@media (max-width: 639.98px) {
+  .wind-gust { stroke-width: 4; }
+  .wind-gust.thin { stroke-width: 2.6; }
+}
+
+@keyframes wind-gust {
+  0% { stroke-dashoffset: 22; opacity: 0; }
+  4%, 32% { opacity: 0.6; }
+  38%, 100% { stroke-dashoffset: -100; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flag-wave,
+  .flag-pulse {
+    animation: none;
+  }
+  #mapWind {
+    display: none;
+  }
+}
+
+/* inline-block mewarisi text-indent paragraf; nolkan agar tiap kata tidak menjorok */
+.lore-word { display: inline-block; text-indent: 0; }
+
+/* Dibuka dari garis tengah ke atas & bawah dengan clip-path, bukan transform 3D:
+   transform membuat teks dirender di layer sendiri lalu "melompat" sedikit saat animasi selesai */
+.lore-flip { animation: lore-flip 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+
+@keyframes lore-flip {
+  from { opacity: 0; clip-path: inset(50% 0 50% 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+/* Kompas & navigasi bab */
+.lore-compass .rose { rotate: var(--turn, 0deg); }
+.lore-compass text { rotate: calc(var(--turn, 0deg) * -1); transition: fill 0.3s; } /* huruf tetap tegak */
+#loreScroll:has(.is-west:is(:hover, :focus-visible)) .w,
+#loreScroll:has(.is-east:is(:hover, :focus-visible)) .e { fill: var(--color-cst-red); }
+
+.lore-go span { transition: translate 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.is-west:is(:hover, :focus-visible) span { translate: -6px 0; }
+.is-east:is(:hover, :focus-visible) span { translate: 6px 0; }
+
+/* Layar pendek (HP mendatar): sisakan ruang untuk teks */
+@media (max-height: 520px) {
+  .lore-compass, #loreChapter { display: none; }
+  #loreBodyWrap { margin-block: 0.5rem 0; }
+}
+
+/* Ganti bab: segel ditekan di tempat, tidak pernah hilang */
+.lore-press { animation: lore-press 0.4s ease-out; }
+
+@keyframes lore-press {
+  40% { transform: scale(0.82) rotate(-6deg); }
+  75% { transform: scale(1.08) rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lore-flip,
+  .lore-press {
+    animation: none;
+  }
+  .lore-go span {
+    transition: none;
+  }
 }
